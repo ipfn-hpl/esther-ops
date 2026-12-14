@@ -422,7 +422,7 @@ def report_list(
     timeDate = []
     for rprt in report_list:
         cursor = conn.cursor()
-        print(f"Report: {rprt}")
+        # print(f"Report: {rprt}")
         cursor.execute(
             "SELECT time_date FROM complete WHERE report_id=%s ORDER BY time_date ASC LIMIT 1",
             (rprt[0],),
@@ -430,8 +430,10 @@ def report_list(
         rec = cursor.fetchone()
         if rec:
             timeDate.append(rec[0])
+        else:
+            timeDate.append('-')
         cursor.close()
-    print(f"timeD: {timeDate}")
+    # print(f"timeD: {timeDate}")
 
     return render_template(
         "report_list.html",

@@ -7,7 +7,7 @@ from db_config import DB_CONFIG
 
 log = logging.getLogger("excel")
 
-EXCEL_FILE = "BXXX_data.xlsx"
+EXCEL_FILE = "BXXX_data_bbc.xlsx"
 # SHEET_NAME = 0  # first sheet
 SHEET_NAME = 1  # second sheet: 'esther_reports'
 
@@ -26,7 +26,7 @@ INSERT_SAMPLE = (
     "VALUES (%s, %s, %s, %s, %s)"
 )
 # selected_indexes = [1, 2, ]
-selected_indexes = range(0, 176)
+selected_indexes = range(0, 294)
 # selected_indexes = [1, 2, ]
 # "selected_indexes = [11, 12, 13,14,15,16,17,18, ]
 # selected_indexes = [20,21, 22, 23, 24, 25, 26,27,28,29, ]
