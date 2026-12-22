@@ -4,7 +4,10 @@ Here's a Python class for import oscilloscope data in Esther HDF5 Files
 https://github.com/ipfn-hpl/esther-ops/tree/main/hdf5
 
 python3 import_scope_csv.py -r ~/Documents/Data-files/RS_ControlRoom/H_2/WFM01.CSV
+py import_scope_csv.py --pitaya ../red-pitaya/data-files/data_file_2026-04-09_12-29-09.csv
 python3 import_scope_csv.py -b -r ~/Documents/Data-files/RS_Bunker/H_2/WFM04.CSV
+py import_scope_csv.py -b -t ~/Documents/Data-files/Tek_Bunker/H_2/tek0000.csv
+
 """
 
 import argparse

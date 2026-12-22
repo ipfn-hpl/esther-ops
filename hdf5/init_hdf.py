@@ -21,13 +21,13 @@ def init_hdf(args, filename: str = H5FILE_PATH):
                         "@title": "Esther ST Experiment Data",
                         "@institution": "IPFN-HPL Lab",
                         "@created_date": str(datetime.now()),
-                        "@version": "1.0.1",
+                        "@version": "1.0.2",
                         "@author": "bernardo.carvalho@tecnico.ulisboa.pt",
                     },
                     "experiment": {
                         "@date": args.shot_date,
                         "@name": args.experiment_name,
-                        # "@cc_fill_pressure": args.fill_pressure,  # Bar
+                        "@cc_fill_pressure": args.fill_pressure,  # Bar
                         "@he_h2_o2_ratios": args.ratios,
                     },
                     "diagnostics": {
@@ -43,9 +43,10 @@ def init_hdf(args, filename: str = H5FILE_PATH):
                                     "@description": "CC Pressure Kistler Sensor",
                                     "@amplifier": "Kistler Type 5015",
                                     "@wire_number": "504",
-                                    # "@pressure_range": args.kistler_cc_range,  # Bar
+                                    "@pressure_range": args.kistler_cc_range,  # Bar
                                     "@data_key_0": "raw-data/control-room/rohde-schwarz/waveforms/C1",
                                     "@data_key_1": "raw-data/control-room/red-pitaya/waveforms/CH1",
+                                    "@data_key_2": "raw-data/experimental-hall/rohde-schwarz/waveforms/C1",
                                 },
                             },
                             "ct": {
@@ -54,17 +55,30 @@ def init_hdf(args, filename: str = H5FILE_PATH):
                                     "@description": "CC Pressure Kistler Sensor",
                                     "@amplifier": "Kistler Type 5015",
                                     "@wire_number": "501",
-                                    # "@pressure_range": args.kistler_ct_range,  # Bar
+                                    "@pressure_range": args.kistler_ct_range,  # Bar
                                     # "@pressure_range": 10,  # Bar
-                                    "@data_key_0": "raw-data/experimental-hall/rohde-schwarz/waveforms/C1",
+                                    "@data_key_0": "raw-data/experimental-hall/rohde-schwarz/waveforms/C2",
                                     "@data_key_1": "raw-data/experimental-hall/tektronix/waveforms/CH1",
                                 },
                             },
                             "st": {
                                 "@description": "Shock Tube Section",
+                                "thorlabs-1":{
+                                    "@description": "ST Fiber Optic Sensor 1",
+                                    "@amplifier": "Thorlabs PDA36A2",
+                                    "@wire_number": "502",
+                                    "@gain": "0 dB",
+                                    "@data_key_0": "raw-data/experimental-hall/rohde-schwarz/waveforms/C3",
+                                    "@data_key_1": "raw-data/experimental-hall/tektronix/waveforms/CH2",
+                                }
                             },
                             "dt": {
                                 "@description": "Dump Tank Section",
+                                "MIPAM":{
+                                    "@description": "DT Honeywell Absolute Pressure 50PSI",
+                                    "@wire_number": "503",
+                                    "@data_key_0": "raw-data/experimental-hall/rohde-schwarz/waveforms/C4",
+                                }
                             },
                         },
                     },
@@ -79,33 +93,28 @@ def init_hdf(args, filename: str = H5FILE_PATH):
                     },
                     "processed-data": {
                         "@description": "Processed Data",
-                        "experimental-hall": {
-                            "cc": {
-                                "@description": "Combustion Chamber",
-                                "kistler": {
-                                    "@description": "CC Pressure Kistler Sensor",
-                                    "rohde-schwarz": {
-                                        "@description": "Control Room Rohde-Schwarz Measure",
-                                        "@data_key": "raw-data/experimental-hall/tektronix/waveforms/CH1",
-                                        "time": {
-                                            "@time_offset": 0.0,  # Relative o rohde-schwarz oscilloscope
-                                        },
-                                    },
-                                    "red-pitaya": {
-                                        "@description": "Pitaya Measure",
-                                        "@data_key": "raw-data/experimental-hall/tektronix/waveforms/CH1",
-                                        "time": {
-                                            "@sample_rate_key": "raw-data/control-room/red-pitaya/metadata/sample_rate",
-                                            "@decimation_key": "raw-data/control-room/red-pitaya/metadata/decimation",
-                                            "@time_offset": 0.0,  # Relative o rohde-schwarz oscilloscope
-                                            "@expression": "time = np.arange(data.shape[0]) / sample_rate * decimation + time_offset",
-                                        },
-                                    },
+                        "control-room": {
+                            "rohde-schwarz": {
+                                "timing": {
+                                    "@description": "Timing Calibration",
+                                    "@tlaser_offset": 0.0,  # Laser trigger Position (tZero) in ms.
+                                    "@data_start":  0,  #  Zone Of Interest start. (in sample). Default first
+                                    "@data_end": -1,    #  Zone Of Interest end. (in sample). Default last
+                                    "@plot_decimation": 1000,  # Recomended plot decimation
                                 },
                             },
+                            "red-pitaya": {
+                                "timing": {
+                                    "@description": "Timing Calibration",
+                                    "@tlaser_offset": 0.0,  # Laser trigger Position (tZero) in ms.
+                                    "@data_start":  0,  #  Zone Of Interest start. (in sample). Default 0
+                                    "@data_end": -1,    #  Zone Of Interest end. (in sample). Default last
+                                    "@plot_decimation": 1000,  # Recomended plot decimation
+                                },
+                            },
+                        },
                     },
                 },
-            }
             )
             print("HDF5 File Content:")
             for item in h5.list_contents():
@@ -137,6 +146,7 @@ def explore_hdf(filename: str = H5FILE_PATH):
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description="Script to init Esther Shot HDF5 file")
+    parser.add_argument("--file", help="path to the HDF5 file", default=H5FILE_PATH)
     parser.add_argument(
         "-x", "--explore", action="store_true", help="Explore with Bunker oscilloscope"
     )
@@ -147,11 +157,25 @@ if __name__ == "__main__":
         "-d", "--shot_date", type=str, help="Shot date", default="2024-12-26_18-01-03"
     )
     parser.add_argument(
+        "-k",
+        "--kistler_cc_range",
+        type=float,
+        help="Kistler CC Range (Bar)",
+        default="200.0",
+    )
+    parser.add_argument(
         "-t",
         "--kistler_ct_range",
         type=float,
         help="Kistler CT Range (Bar)",
         default="10.0",
+    )
+    parser.add_argument(
+        "-f",
+        "--fill_pressure",
+        type=float,
+        help="CC Fill Pressure (Bar)",
+        default="40.0",
     )
     # Source - https://stackoverflow.com/a/16016463
 
@@ -167,7 +191,7 @@ if __name__ == "__main__":
 
     args = parser.parse_args()
     if args.explore:
-        with EstherHDF5Handler(H5FILE_PATH, mode="r") as h5:
+        with EstherHDF5Handler(args.file, mode="r") as h5:
             print("HDF5 File Content:")
             for item in h5.list_contents():
                 print(f"  {item}")

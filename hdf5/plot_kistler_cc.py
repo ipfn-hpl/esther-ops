@@ -21,6 +21,7 @@ def get_attr(hdf, path: str = "/", key: str = "") -> any:
 
 
 def plot_kistler(hdf, reportId: int = 316):
+    """
     try:
         with psycopg2.connect(**DB_CONFIG) as conn:
             with conn.cursor() as cur:
@@ -36,7 +37,6 @@ def plot_kistler(hdf, reportId: int = 316):
                 ccRangeKistler = result[2]
                 ccDeltaPKistler = result[3]
                 print(f"ambientPressure: {ambientPressure}")
-                """
                 query = "SELECT float_val from sample WHERE short_name='ambientPressure' AND reports_id=(%s)"
 
                 cur.execute(
@@ -73,11 +73,11 @@ def plot_kistler(hdf, reportId: int = 316):
                     (reportId,),
                 )
                 ccDeltaPKistler = cur.fetchone()[0]
-                """
                 print(f"ccDeltaPKistler: {ccDeltaPKistler}")
 
     except psycopg2.Error as exc:
         log.error("Database error: %s", exc)
+    """
     fig = plt.figure()
     gs = fig.add_gridspec(2, hspace=0.1)
     axs = gs.subplots(sharex=True)
@@ -85,15 +85,18 @@ def plot_kistler(hdf, reportId: int = 316):
     try:
         exp = hdf["experiment"]
         attrs = dict(exp.attrs)  # h5.get_attrs("diagnostics/experimental-hall/cc")
-        # key = "cc_fill_pressure"
-        # fill_pressure = attrs[key]
+        key = "cc_fill_pressure"
+        ccFillPressure = attrs[key]
         date = attrs["date"]
 
         # print(f"fill_pressure: {fill_pressure} Bar, date {date}")
         diag = hdf["diagnostics/experimental-hall/cc/kistler"]
         attrs = dict(diag.attrs)  # h5.get_attrs("diagnostics/experimental-hall/cc")
-        # key = "pressure_range"
+        key = "pressure_range"
+        ccRangeKistler = attrs[key]
         # kistler_range = attrs[key]
+
+        print(f"ccRangeKistler: {ccRangeKistler}")
         kistler_scale = ccRangeKistler / 10.0  # Bar per Volt
         print(f"Attributes: {attrs}")
         key = "raw-data/control-room/rohde-schwarz/waveforms/TIME"
@@ -105,10 +108,22 @@ def plot_kistler(hdf, reportId: int = 316):
         index = np.argmax(rdata)
         timeMaxRS = rtime[index]
         print(f" schwarz max index {index}, time: {timeMaxRS}")
+        rObj= "processed-data/control-room/rohde-schwarz/timing"
+        key = "tlaser_offset"
+        tlaser_offset = get_attr(hdf, rObj, key)
+        key = "data_start"
+        data_start = get_attr(hdf, rObj, key)
+        key = "data_end"
+        data_end = get_attr(hdf, rObj, key)
+        key = "plot_decimation"
+        plot_decimation = get_attr(hdf, rObj, key)
+        press_data = rdata * kistler_scale + ccFillPressure
         axs[0].set_title("Rohde-Schwarz Oscilloscope", fontsize="small", loc="right")
         axs[0].plot(
-            rtime,
-            rdata * kistler_scale + ccFillPressure,
+            rtime[data_start:data_end] - tlaser_offset,
+            #rdata * kistler_scale + ccFillPressure,
+            press_data[data_start:data_end],
+
             color="blue",
         )  # alpha=0.5)
         axs[0].set_ylabel("Pressure / Bar")
@@ -123,14 +138,22 @@ def plot_kistler(hdf, reportId: int = 316):
         sample_rate = get_attr(hdf, rObj, key)
         key = "decimation"
         decimation = get_attr(hdf, "raw-data/control-room/red-pitaya/metadata", key)
-        key = "time_offset"
-        time_offset = get_attr(hdf, rObj, key)
+
+        rObj = "processed-data/control-room/red-pitaya/timing"
+        key = "tlaser_offset"
+        tlaser_offset = get_attr(hdf, rObj, key)
+        key = "data_start"
+        data_start = get_attr(hdf, rObj, key)
+        key = "data_end"
+        data_end = get_attr(hdf, rObj, key)
+        key = "plot_decimation"
+        plot_decimation = get_attr(hdf, rObj, key)
 
         key = "raw-data/control-room/red-pitaya/waveforms/CH1"
         pdata = hdf[key][:]
 
         print(f"Data shape: {pdata.shape}, sample_rate: {sample_rate} Hz")
-        time = np.arange(pdata.shape[0]) / sample_rate * decimation + time_offset
+        time = np.arange(pdata.shape[0]) / sample_rate * decimation - tlaser_offset
         index = np.argmax(pdata)
         timeMaxRP = time[index]
         print(f"pitaya max index {index}, time: {timeMaxRP}")
